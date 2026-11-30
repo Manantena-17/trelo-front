@@ -45,5 +45,20 @@ export const useAuthStore = defineStore('auth', {
         this.clearSession()
       }
     },
+    async forgotPassword(email) {
+  const { data } = await api.post('/forgot-password', { email })
+  return data.message
+},
+
+async resetPassword(form) {
+  const { data } = await api.post('/reset-password', form)
+  return data.message
+},
+
+async updateProfile(form) {
+  const { data } = await api.put('/profile', form)
+  this.user = data
+  localStorage.setItem('user', JSON.stringify(data))
+},
   },
 })

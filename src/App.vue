@@ -18,6 +18,7 @@ async function handleLogout() {
         <RouterLink to="/projects" class="text-lg font-bold">Ticket Manager</RouterLink>
         <div class="flex items-center gap-4">
           <span>{{ auth.fullName }}</span>
+          <RouterLink to="/profile" class="hover:underline">Profile</RouterLink>
           <button @click="handleLogout" class="rounded bg-white/20 px-3 py-1 hover:bg-white/30">
             Logout
           </button>

@@ -51,6 +51,12 @@ async function submit() {
         <p v-if="errors.password" class="mt-1 text-sm text-red-600">{{ errors.password[0] }}</p>
       </div>
 
+      <div class="text-right">
+        <RouterLink to="/forgot-password" class="text-sm text-blue-600 hover:underline">
+          Forgot password?
+        </RouterLink>
+      </div>
+
       <p v-if="errors.general" class="text-sm text-red-600">{{ errors.general[0] }}</p>
 
       <button
