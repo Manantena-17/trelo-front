@@ -11,13 +11,16 @@ const router = createRouter({
     { path: '/reset-password', name: 'reset-password', component: () => import('@/views/ResetPasswordView.vue') },
     { path: '/projects', name: 'projects', component: () => import('@/views/ProjectsView.vue'), meta: { auth: true } },
     { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
+    { path: '/projects/:id', name: 'project-detail', component: () => import('@/views/ProjectDetailView.vue'), meta: { auth: true } },
+    { path: '/', redirect: '/dashboard' },
+{ path: '/dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { auth: true } },
   ],
 })
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.auth && !auth.isAuthenticated) return { name: 'login' }
-  if (to.meta.guest && auth.isAuthenticated) return { name: 'projects' }
+  if (to.meta.guest && auth.isAuthenticated) return { name: 'dashboard' }
 })
 
 export default router

@@ -1,30 +1,33 @@
 <script setup>
-import { RouterView, RouterLink, useRouter } from 'vue-router'
+import { ref } from 'vue'
+import { RouterView } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import SideBar from '@/components/SideBar.vue'
 
 const auth = useAuthStore()
-const router = useRouter()
-
-async function handleLogout() {
-  await auth.logout()
-  router.push({ name: 'login' })
-}
+const sidebarOpen = ref(false)
 </script>
 
 <template>
   <div class="min-h-screen bg-gray-100">
-    <header v-if="auth.isAuthenticated" class="bg-blue-700 text-white">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <RouterLink to="/projects" class="text-lg font-bold">Ticket Manager</RouterLink>
-        <div class="flex items-center gap-4">
-          <span>{{ auth.fullName }}</span>
-          <RouterLink to="/profile" class="hover:underline">Profile</RouterLink>
-          <button @click="handleLogout" class="rounded bg-white/20 px-3 py-1 hover:bg-white/30">
-            Logout
-          </button>
-        </div>
-      </div>
-    </header>
-    <RouterView />
+    <template v-if="auth.isAuthenticated">
+      <SideBar :open="sidebarOpen" @close="sidebarOpen = false" />
+
+      <!-- Mobile top bar -->
+      <header class="sticky top-0 z-20 flex items-center gap-3 bg-slate-900 px-4 py-3 text-white lg:hidden">
+        <button @click="sidebarOpen = true" aria-label="Menu" class="rounded p-1 hover:bg-slate-800">
+          <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <span class="font-bold">Ticket Manager</span>
+      </header>
+
+      <main class="lg:pl-64">
+        <RouterView />
+      </main>
+    </template>
+
+    <RouterView v-else />
   </div>
 </template>
