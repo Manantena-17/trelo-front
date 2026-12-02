@@ -1,35 +1,56 @@
 <script setup>
-import { onMounted, ref } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { ref, watch } from 'vue'
+import { useRoute, RouterLink } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
+import MemberManager from '@/components/MemberManager.vue'
 
 const route = useRoute()
-const router = useRouter()
 const store = useProjectsStore()
 const error = ref('')
+const loading = ref(false)
 
-onMounted(async () => {
+async function load(id) {
+  loading.value = true
+  error.value = ''
+  store.current = null
   try {
-    await store.fetchOne(route.params.id)
+    await store.fetchOne(id)
   } catch (e) {
-    error.value = e.response?.status === 403 ? 'You do not have access to this project.' : 'Project not found.'
+    error.value =
+      e.response?.status === 403 ? 'You do not have access to this project.' : 'Project not found.'
+  } finally {
+    loading.value = false
   }
-})
+}
+
+// Runs on first load AND every time the id in the URL changes
+watch(() => route.params.id, (id) => id && load(id), { immediate: true })
 </script>
 
 <template>
   <div class="mx-auto max-w-6xl p-6">
     <RouterLink to="/projects" class="text-sm text-blue-600 hover:underline">&larr; Back to projects</RouterLink>
 
-    <p v-if="error" class="mt-4 rounded bg-red-50 p-3 text-red-700">{{ error }}</p>
+    <p v-if="loading" class="mt-4 text-gray-500">Loading...</p>
+    <p v-else-if="error" class="mt-4 rounded bg-red-50 p-3 text-red-700">{{ error }}</p>
 
-    <div v-else-if="store.current" class="mt-4 rounded-lg bg-white p-6 shadow">
-      <h1 class="text-2xl font-bold">{{ store.current.title }}</h1>
-      <p class="mt-1 text-sm text-gray-500">
-        Status: {{ store.current.status }} · Your role: {{ store.current.my_role }}
-      </p>
-      <p class="mt-4 text-gray-700">{{ store.current.description }}</p>
-      <p class="mt-6 text-sm text-gray-400">Tickets and members coming in the next days.</p>
-    </div>
+    <template v-else-if="store.current">
+      <div class="mt-4 rounded-lg bg-white p-6 shadow">
+        <h1 class="text-2xl font-bold">{{ store.current.title }}</h1>
+        <p class="mt-1 text-sm text-gray-500">
+          Status: {{ store.current.status }} · Your role: {{ store.current.my_role }}
+        </p>
+        <p class="mt-4 text-gray-700">{{ store.current.description }}</p>
+      </div>
+
+      <!-- :key forces a fresh MemberManager for each project -->
+      <MemberManager
+        :key="route.params.id"
+        :project-id="route.params.id"
+        :my-role="store.current.my_role"
+      />
+
+      <p class="mt-6 text-sm text-gray-400">Tickets coming on Day 6.</p>
+    </template>
   </div>
 </template>
