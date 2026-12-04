@@ -1,13 +1,19 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useProjectsStore } from '@/stores/projects'
 
 defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
 
 const auth = useAuthStore()
+const projects = useProjectsStore()
 const router = useRouter()
+
+onMounted(() => projects.fetchAll())
+
+const idOf = (p) => p._id || p.id
 
 const initials = computed(() => {
   const u = auth.user
@@ -21,6 +27,8 @@ const links = [
   { to: '/profile', label: 'Profile', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0' },
 ]
 
+const dot = { active: 'bg-green-400', inactive: 'bg-yellow-400', archived: 'bg-gray-400' }
+
 async function logout() {
   await auth.logout()
   router.push({ name: 'login' })
@@ -28,7 +36,6 @@ async function logout() {
 </script>
 
 <template>
-  <!-- Dark overlay on mobile -->
   <div v-if="open" class="fixed inset-0 z-30 bg-black/40 lg:hidden" @click="emit('close')"></div>
 
   <aside
@@ -40,7 +47,7 @@ async function logout() {
       <span class="text-lg font-bold text-white">Ticket Manager</span>
     </div>
 
-    <nav class="flex-1 space-y-1 px-3">
+    <nav class="space-y-1 px-3">
       <RouterLink
         v-for="l in links"
         :key="l.to"
@@ -55,6 +62,24 @@ async function logout() {
         {{ l.label }}
       </RouterLink>
     </nav>
+
+    <!-- My projects -->
+    <div class="mt-5 min-h-0 flex-1 overflow-y-auto px-3">
+      <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-slate-500">My projects</p>
+      <p v-if="!projects.projects.length" class="px-3 text-xs text-slate-500">No project yet</p>
+      <RouterLink
+        v-for="p in projects.projects"
+        :key="idOf(p)"
+        :to="`/projects/${idOf(p)}`"
+        class="flex items-center gap-2 rounded px-3 py-2 text-sm hover:bg-slate-800"
+        active-class="!bg-slate-700 text-white"
+        @click="emit('close')"
+      >
+        <span class="h-2 w-2 shrink-0 rounded-full" :class="dot[p.status]"></span>
+        <span class="truncate">{{ p.title }}</span>
+        <span class="ml-auto text-[10px] uppercase text-slate-500">{{ p.my_role }}</span>
+      </RouterLink>
+    </div>
 
     <div class="border-t border-slate-700 p-4">
       <div class="mb-3 flex items-center gap-3">

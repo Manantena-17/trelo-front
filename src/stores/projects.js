@@ -47,5 +47,21 @@ export const useProjectsStore = defineStore('projects', {
       await api.delete(`/projects/${id}`)
       this.projects = this.projects.filter((p) => p._id !== id && p.id !== id)
     },
+    async fetchMembers(projectId) {
+  const { data } = await api.get(`/projects/${projectId}/members`)
+  return data
+},
+
+async addMember(projectId, role, email) {
+  const path = role === 'admin' ? 'admins' : 'teams'
+  const { data } = await api.post(`/projects/${projectId}/${path}`, { email })
+  return data
+},
+
+async removeMember(projectId, role, userId) {
+  const path = role === 'admin' ? 'admins' : 'teams'
+  const { data } = await api.delete(`/projects/${projectId}/${path}/${userId}`)
+  return data
+},
   },
 })
