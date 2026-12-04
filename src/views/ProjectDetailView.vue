@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
+import TicketList from '@/components/TicketList.vue'
 import MemberManager from '@/components/MemberManager.vue'
 
 const route = useRoute()
@@ -50,7 +51,7 @@ watch(() => route.params.id, (id) => id && load(id), { immediate: true })
         :my-role="store.current.my_role"
       />
 
-      <p class="mt-6 text-sm text-gray-400">Tickets coming on Day 6.</p>
+      <TicketList :key="route.params.id" :project-id="route.params.id" />
     </template>
   </div>
 </template>
