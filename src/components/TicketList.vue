@@ -4,6 +4,7 @@ import { useTicketsStore } from '@/stores/tickets'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import TicketForm from '@/components/TicketForm.vue'
+import { RouterLink } from 'vue-router'
 
 const props = defineProps({ projectId: { type: String, required: true } })
 
@@ -66,7 +67,14 @@ async function remove(t) {
     alert(e.response?.data?.message || 'Delete failed')
   }
 }
-
+async function moveTo(t, status) {
+  if (status === t.status) return
+  try {
+    await tickets.changeStatus(idOf(t), status)
+  } catch (e) {
+    alert(e.response?.data?.message || 'Could not change status')
+  }
+}
 // Only the creator sees the Delete button (the server checks it too)
 const canDelete = (t) => String(t.creator_id) === String(myId())
 
@@ -99,7 +107,9 @@ const shortDate = (d) => (d ? String(d).slice(0, 10) : '')
 
         <div class="space-y-2">
           <div v-for="t in tickets.byStatus(c.value)" :key="idOf(t)" class="rounded bg-white p-3 shadow-sm">
-            <p class="font-medium">{{ t.title }}</p>
+            <RouterLink :to="`/tickets/${idOf(t)}`" class="font-medium text-blue-700 hover:underline">
+  {{ t.title }}
+</RouterLink>
             <p class="mt-1 line-clamp-2 text-xs text-gray-500">{{ t.description }}</p>
             <p class="mt-2 text-xs text-gray-400">Due: {{ shortDate(t.estimated_date) }}</p>
 
@@ -109,7 +119,10 @@ const shortDate = (d) => (d ? String(d).slice(0, 10) : '')
                 {{ a.first_name }}
               </span>
             </div>
-
+<select :value="t.status" @change="moveTo(t, $event.target.value)"
+        class="mt-3 w-full rounded border border-gray-300 px-2 py-1 text-xs">
+  <option v-for="col in columns" :key="col.value" :value="col.value">{{ col.label }}</option>
+</select>
             <div class="mt-3 flex gap-2">
               <button @click="openEdit(t)" class="rounded border px-2 py-0.5 text-xs hover:bg-gray-50">Edit</button>
               <button v-if="canDelete(t)" @click="remove(t)"
