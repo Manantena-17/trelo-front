@@ -13,6 +13,7 @@ const router = createRouter({
     { path: '/projects', name: 'projects', component: () => import('@/views/ProjectsView.vue'), meta: { auth: true } },
     { path: '/projects/:id', name: 'project-detail', component: () => import('@/views/ProjectDetailView.vue'), meta: { auth: true } },
     { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
+    { path: '/tickets/:id', name: 'ticket-detail', component: () => import('@/views/TicketDetailView.vue'), meta: { auth: true } },
   ],
 })
 
