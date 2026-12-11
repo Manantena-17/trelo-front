@@ -14,6 +14,8 @@ const router = createRouter({
     { path: '/projects/:id', name: 'project-detail', component: () => import('@/views/ProjectDetailView.vue'), meta: { auth: true } },
     { path: '/profile', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { auth: true } },
     { path: '/tickets/:id', name: 'ticket-detail', component: () => import('@/views/TicketDetailView.vue'), meta: { auth: true } },
+    { path: '/my-tickets', name: 'my-tickets', component: () => import('@/views/MyTicketsView.vue'), meta: { auth: true } },
+{ path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { auth: true } },
   ],
 })
 

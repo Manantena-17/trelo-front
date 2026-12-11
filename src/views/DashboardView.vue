@@ -1,149 +1,105 @@
-    <script setup>
-import { computed, onMounted } from 'vue'
+<script setup>
+import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
-import { useProjectsStore } from '@/stores/projects'
 
 const auth = useAuthStore()
-const store = useProjectsStore()
+const d = ref(null)
+const error = ref('')
 
-onMounted(() => store.fetchAll())
-
-const idOf = (p) => p._id || p.id
-const count = (fn) => store.projects.filter(fn).length
-
-const stats = computed(() => ({
-  total: store.projects.length,
-  active: count((p) => p.status === 'active'),
-  inactive: count((p) => p.status === 'inactive'),
-  archived: count((p) => p.status === 'archived'),
-  owner: count((p) => p.my_role === 'owner'),
-  admin: count((p) => p.my_role === 'admin'),
-  team: count((p) => p.my_role === 'team'),
-}))
-
-const cards = computed(() => [
-  { label: 'Total projects', value: stats.value.total, color: 'bg-blue-600' },
-  { label: 'Active', value: stats.value.active, color: 'bg-green-600' },
-  { label: 'Inactive', value: stats.value.inactive, color: 'bg-yellow-500' },
-  { label: 'Archived', value: stats.value.archived, color: 'bg-gray-500' },
-])
-
-// Bars: % of total for each status
-const pct = (n) => (stats.value.total ? Math.round((n / stats.value.total) * 100) : 0)
-
-const statusBars = computed(() => [
-  { label: 'Active', value: stats.value.active, color: 'bg-green-500' },
-  { label: 'Inactive', value: stats.value.inactive, color: 'bg-yellow-400' },
-  { label: 'Archived', value: stats.value.archived, color: 'bg-gray-400' },
-])
-
-const roleBars = computed(() => [
-  { label: 'Owner', value: stats.value.owner, color: 'bg-purple-500' },
-  { label: 'Admin', value: stats.value.admin, color: 'bg-blue-500' },
-  { label: 'Team', value: stats.value.team, color: 'bg-slate-400' },
-])
-
-// Tickets: filled on Day 6 (all zeros for now)
-const ticketColumns = [
-  { label: 'To do', value: 0, color: 'bg-slate-500' },
-  { label: 'In progress', value: 0, color: 'bg-blue-500' },
-  { label: 'In review', value: 0, color: 'bg-orange-500' },
-  { label: 'Done', value: 0, color: 'bg-green-500' },
+const columns = [
+  { v: 'todo', label: 'To do', c: 'bg-slate-500' },
+  { v: 'in_progress', label: 'In progress', c: 'bg-blue-500' },
+  { v: 'in_review', label: 'In review', c: 'bg-orange-500' },
+  { v: 'done', label: 'Done', c: 'bg-green-500' },
 ]
+const count = (p, s) => p.by_status.find((x) => x._id === s)?.n || 0
 
-const recent = computed(() => store.projects.slice(0, 6))
-
-const headerColors = ['bg-blue-500', 'bg-purple-500', 'bg-green-500', 'bg-orange-500', 'bg-pink-500', 'bg-teal-500']
-const colorFor = (i) => headerColors[i % headerColors.length]
+onMounted(async () => {
+  try {
+    d.value = (await api.get('/dashboard')).data
+  } catch (e) {
+    error.value = e.response?.data?.message || 'Could not load the dashboard.'
+  }
+})
 </script>
 
 <template>
   <div class="p-6">
-    <div class="mb-6">
-      <h1 class="text-2xl font-bold">Hello, {{ auth.user?.first_name }} 👋</h1>
-      <p class="text-gray-500">Here is an overview of your work.</p>
-    </div>
+    <h1 class="text-2xl font-bold">Dashboard</h1>
+    <p class="mb-6 text-gray-500">Hello {{ auth.user?.first_name }}, all figures are computed by MongoDB.</p>
+    <p v-if="error" class="rounded bg-red-50 p-3 text-red-700">{{ error }}</p>
 
-    <!-- Stat cards -->
-    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <div v-for="c in cards" :key="c.label" class="flex items-center gap-4 rounded-lg bg-white p-5 shadow">
-        <div class="flex h-12 w-12 items-center justify-center rounded-lg text-xl font-bold text-white" :class="c.color">
-          {{ c.value }}
+    <template v-if="d">
+      <!-- D1 -->
+      <section class="mb-6 rounded-lg bg-white p-5 shadow">
+        <h2 class="mb-3 font-semibold">Tickets per status, per project</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="text-gray-500">
+              <tr><th class="py-1">Project</th><th v-for="c in columns" :key="c.v">{{ c.label }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in d.status_by_project" :key="p._id" class="border-t">
+                <td class="py-2 font-medium">{{ p.title }}</td>
+                <td v-for="c in columns" :key="c.v">
+                  <span class="rounded-full px-2 py-0.5 text-xs font-bold text-white" :class="c.c">{{ count(p, c.v) }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <p class="text-sm font-medium text-gray-600">{{ c.label }}</p>
-      </div>
-    </div>
+      </section>
 
-    <!-- Bars -->
-    <div class="mb-6 grid gap-4 lg:grid-cols-2">
-      <div class="rounded-lg bg-white p-5 shadow">
-        <h2 class="mb-4 font-semibold">Projects by status</h2>
-        <div v-for="b in statusBars" :key="b.label" class="mb-3">
-          <div class="mb-1 flex justify-between text-sm">
-            <span>{{ b.label }}</span><span class="text-gray-500">{{ b.value }} ({{ pct(b.value) }}%)</span>
-          </div>
-          <div class="h-2 rounded bg-gray-100">
-            <div class="h-2 rounded" :class="b.color" :style="{ width: pct(b.value) + '%' }"></div>
-          </div>
-        </div>
-      </div>
+      <div class="mb-6 grid gap-4 lg:grid-cols-2">
+        <!-- D2 -->
+        <section class="rounded-lg bg-white p-5 shadow">
+          <h2 class="mb-3 font-semibold text-red-600">Late tickets ({{ d.late.length }})</h2>
+          <p v-if="!d.late.length" class="text-sm text-gray-400">No late ticket.</p>
+          <ul class="space-y-2">
+            <li v-for="t in d.late" :key="t._id" class="rounded bg-red-50 p-2 text-sm text-red-700">
+              <RouterLink :to="`/tickets/${t._id}`" class="font-medium hover:underline">{{ t.title }}</RouterLink>
+              <span class="text-xs"> · {{ t.project.title }} · {{ t.days_late }} day(s) late</span>
+            </li>
+          </ul>
+        </section>
 
-      <div class="rounded-lg bg-white p-5 shadow">
-        <h2 class="mb-4 font-semibold">My roles</h2>
-        <div v-for="b in roleBars" :key="b.label" class="mb-3">
-          <div class="mb-1 flex justify-between text-sm">
-            <span>{{ b.label }}</span><span class="text-gray-500">{{ b.value }} ({{ pct(b.value) }}%)</span>
-          </div>
-          <div class="h-2 rounded bg-gray-100">
-            <div class="h-2 rounded" :class="b.color" :style="{ width: pct(b.value) + '%' }"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tickets (Trello columns, filled on Day 6) -->
-    <div class="mb-6">
-      <h2 class="mb-3 font-semibold">Tickets overview</h2>
-      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div v-for="t in ticketColumns" :key="t.label" class="rounded-lg bg-gray-200 p-3">
-          <div class="mb-2 flex items-center justify-between">
-            <span class="text-sm font-semibold text-gray-700">{{ t.label }}</span>
-            <span class="rounded-full px-2 py-0.5 text-xs font-bold text-white" :class="t.color">{{ t.value }}</span>
-          </div>
-          <div class="rounded bg-white p-3 text-xs text-gray-400 shadow-sm">No tickets yet</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Recent projects as Trello boards -->
-    <div>
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="font-semibold">Recent projects</h2>
-        <RouterLink to="/projects" class="text-sm text-blue-600 hover:underline">See all</RouterLink>
+        <!-- D3 -->
+        <section class="rounded-lg bg-white p-5 shadow">
+          <h2 class="mb-3 font-semibold">Workload (open tickets per person)</h2>
+          <table class="w-full text-sm">
+            <tr v-for="w in d.workload" :key="w._id" class="border-t first:border-0">
+              <td class="py-2">{{ w.first_name }} {{ w.last_name }}</td>
+              <td class="text-right font-bold">{{ w.n }}</td>
+            </tr>
+          </table>
+        </section>
       </div>
 
-      <p v-if="store.loading" class="text-gray-500">Loading...</p>
-      <p v-else-if="!recent.length" class="rounded-lg bg-white p-6 text-gray-500 shadow">
-        No project yet.
-        <RouterLink to="/projects" class="text-blue-600 hover:underline">Create your first one</RouterLink>.
-      </p>
+      <div class="grid gap-4 lg:grid-cols-2">
+        <!-- D4 -->
+        <section class="rounded-lg bg-white p-5 shadow">
+          <h2 class="mb-3 font-semibold">Top 3 most commented tickets</h2>
+          <ol class="list-decimal space-y-2 pl-5 text-sm">
+            <li v-for="t in d.top_commented" :key="t._id">
+              <RouterLink :to="`/tickets/${t._id}`" class="font-medium text-blue-700 hover:underline">{{ t.title }}</RouterLink>
+              <span class="text-xs text-gray-500"> · {{ t.project.title }} · {{ t.comments }} comments</span>
+            </li>
+          </ol>
+        </section>
 
-      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <RouterLink
-          v-for="(p, i) in recent"
-          :key="idOf(p)"
-          :to="`/projects/${idOf(p)}`"
-          class="overflow-hidden rounded-lg bg-white shadow transition hover:shadow-md"
-        >
-          <div class="h-16" :class="colorFor(i)"></div>
-          <div class="p-4">
-            <p class="font-semibold">{{ p.title }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-gray-500">{{ p.description }}</p>
-            <p class="mt-3 text-xs text-gray-400">{{ p.status }} · {{ p.my_role }}</p>
+        <!-- D5 -->
+        <section class="rounded-lg bg-white p-5 shadow">
+          <h2 class="mb-3 font-semibold">Project progress</h2>
+          <div v-for="p in d.progress" :key="p._id" class="mb-3">
+            <div class="mb-1 flex justify-between text-sm">
+              <span>{{ p.title }}</span><span class="text-gray-500">{{ p.percent }}% ({{ p.done }}/{{ p.total }})</span>
+            </div>
+            <div class="h-2 rounded bg-gray-100"><div class="h-2 rounded bg-green-500" :style="{ width: p.percent + '%' }"></div></div>
           </div>
-        </RouterLink>
+        </section>
       </div>
-    </div>
+    </template>
   </div>
 </template>

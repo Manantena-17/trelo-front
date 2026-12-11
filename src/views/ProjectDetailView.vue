@@ -50,7 +50,7 @@ watch(() => route.params.id, (id) => id && load(id), { immediate: true })
         :project-id="route.params.id"
         :my-role="store.current.my_role"
       />
-
+      <ProjectStats :key="route.params.id" :project-id="route.params.id" />
       <TicketList :key="route.params.id" :project-id="route.params.id" />
     </template>
   </div>
