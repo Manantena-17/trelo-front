@@ -3,7 +3,8 @@ import { computed, onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
-
+import { ref } from 'vue' 
+ const q = ref('')
 defineProps({ open: Boolean })
 const emit = defineEmits(['close'])
 
@@ -25,6 +26,7 @@ const links = [
   { to: '/dashboard', label: 'Dashboard', icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
   { to: '/projects', label: 'Projects', icon: 'M4 5h6v14H4zM14 5h6v8h-6z' },
   { to: '/profile', label: 'Profile', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0' },
+  { to: '/my-tickets', label: 'My tickets', icon: 'M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01' },
 ]
 
 const dot = { active: 'bg-green-400', inactive: 'bg-yellow-400', archived: 'bg-gray-400' }
@@ -46,7 +48,10 @@ async function logout() {
       <div class="flex h-9 w-9 items-center justify-center rounded bg-blue-600 font-bold text-white">T</div>
       <span class="text-lg font-bold text-white">Ticket Manager</span>
     </div>
-
+    <form class="px-3 pb-3" @submit.prevent="q.trim().length >= 2 && (router.push({ name: 'search', query: { q: q.trim() } }), emit('close'))">
+  <input v-model="q" placeholder="Search tickets..."
+         class="w-full rounded bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none" />
+</form>
     <nav class="space-y-1 px-3">
       <RouterLink
         v-for="l in links"

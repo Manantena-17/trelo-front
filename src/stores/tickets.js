@@ -40,5 +40,11 @@ export const useTicketsStore = defineStore('tickets', {
       await api.delete(`/tickets/${id}`)
       this.tickets = this.tickets.filter((t) => (t._id || t.id) !== id)
     },
+    async changeStatus(id, status) {
+  const { data } = await api.patch(`/tickets/${id}/status`, { status })
+  const i = this.tickets.findIndex((t) => (t._id || t.id) === id)
+  if (i !== -1) this.tickets[i] = data
+  return data
+},
   },
 })
