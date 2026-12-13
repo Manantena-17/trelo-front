@@ -1,20 +1,20 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
+import DonutChart from '@/components/DonutChart.vue'
 
 const auth = useAuthStore()
 const d = ref(null)
 const error = ref('')
 
 const columns = [
-  { v: 'todo', label: 'To do', c: 'bg-slate-500' },
-  { v: 'in_progress', label: 'In progress', c: 'bg-blue-500' },
-  { v: 'in_review', label: 'In review', c: 'bg-orange-500' },
-  { v: 'done', label: 'Done', c: 'bg-green-500' },
+  { v: 'todo', label: 'To do', color: '#64748b' },
+  { v: 'in_progress', label: 'In progress', color: '#3b82f6' },
+  { v: 'in_review', label: 'In review', color: '#f97316' },
+  { v: 'done', label: 'Done', color: '#22c55e' },
 ]
-const count = (p, s) => p.by_status.find((x) => x._id === s)?.n || 0
 
 onMounted(async () => {
   try {
@@ -23,6 +23,21 @@ onMounted(async () => {
     error.value = e.response?.data?.message || 'Could not load the dashboard.'
   }
 })
+
+const count = (p, s) => p.by_status.find((x) => x._id === s)?.n || 0
+const segmentsOf = (p) => columns.map((c) => ({ label: c.label, value: count(p, c.v), color: c.color }))
+const totalOf = (p) => p.by_status.reduce((s, x) => s + x.n, 0)
+const percentOf = (p) => d.value.progress.find((x) => x._id === p._id)?.percent ?? 0
+
+// global figures: only sums of the values returned by MongoDB
+const globalSegments = computed(() =>
+  columns.map((c) => ({
+    label: c.label, color: c.color,
+    value: d.value.status_by_project.reduce((s, p) => s + count(p, c.v), 0),
+  })),
+)
+const totalTickets = computed(() => globalSegments.value.reduce((s, x) => s + x.value, 0))
+const doneTickets = computed(() => globalSegments.value.find((x) => x.label === 'Done')?.value || 0)
 </script>
 
 <template>
@@ -32,25 +47,55 @@ onMounted(async () => {
     <p v-if="error" class="rounded bg-red-50 p-3 text-red-700">{{ error }}</p>
 
     <template v-if="d">
-      <!-- D1 -->
-      <section class="mb-6 rounded-lg bg-white p-5 shadow">
-        <h2 class="mb-3 font-semibold">Tickets per status, per project</h2>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="text-gray-500">
-              <tr><th class="py-1">Project</th><th v-for="c in columns" :key="c.v">{{ c.label }}</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in d.status_by_project" :key="p._id" class="border-t">
-                <td class="py-2 font-medium">{{ p.title }}</td>
-                <td v-for="c in columns" :key="c.v">
-                  <span class="rounded-full px-2 py-0.5 text-xs font-bold text-white" :class="c.c">{{ count(p, c.v) }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- Stat cards -->
+      <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-lg bg-white p-5 shadow">
+          <p class="text-3xl font-bold text-blue-600">{{ d.status_by_project.length }}</p>
+          <p class="text-sm text-gray-500">Projects</p>
+        </div>
+        <div class="rounded-lg bg-white p-5 shadow">
+          <p class="text-3xl font-bold">{{ totalTickets }}</p>
+          <p class="text-sm text-gray-500">Tickets</p>
+        </div>
+        <div class="rounded-lg bg-white p-5 shadow">
+          <p class="text-3xl font-bold text-green-600">{{ doneTickets }}</p>
+          <p class="text-sm text-gray-500">Done</p>
+        </div>
+        <div class="rounded-lg bg-white p-5 shadow">
+          <p class="text-3xl font-bold text-red-600">{{ d.late.length }}</p>
+          <p class="text-sm text-gray-500">Late</p>
+        </div>
+      </div>
+
+      <!-- Global donut + legend -->
+      <section class="mb-6 flex flex-wrap items-center gap-8 rounded-lg bg-white p-5 shadow">
+        <DonutChart :segments="globalSegments" :size="160" :thickness="22" :center="String(totalTickets)" sub="tickets" />
+        <div>
+          <h2 class="mb-3 font-semibold">All tickets by status</h2>
+          <p v-for="s in globalSegments" :key="s.label" class="flex items-center gap-2 text-sm">
+            <span class="h-3 w-3 rounded-full" :style="{ background: s.color }"></span>
+            {{ s.label }}: <b>{{ s.value }}</b>
+          </p>
         </div>
       </section>
+
+      <!-- D1 + D5: one donut per project (status split, % done in the middle) -->
+      <h2 class="mb-3 font-semibold">Projects: status and progress</h2>
+      <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div v-for="p in d.status_by_project" :key="p._id" class="flex items-center gap-4 rounded-lg bg-white p-5 shadow">
+          <DonutChart :segments="segmentsOf(p)" :center="percentOf(p) + '%'" sub="done" />
+          <div class="min-w-0">
+            <RouterLink :to="`/projects/${p._id}`" class="block truncate font-semibold text-blue-700 hover:underline">
+              {{ p.title }}
+            </RouterLink>
+            <p class="mb-1 text-xs text-gray-400">{{ totalOf(p) }} tickets</p>
+            <p v-for="c in columns" :key="c.v" class="flex items-center gap-2 text-xs">
+              <span class="h-2 w-2 rounded-full" :style="{ background: c.color }"></span>
+              {{ c.label }}: {{ count(p, c.v) }}
+            </p>
+          </div>
+        </div>
+      </div>
 
       <div class="mb-6 grid gap-4 lg:grid-cols-2">
         <!-- D2 -->
@@ -77,29 +122,16 @@ onMounted(async () => {
         </section>
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-2">
-        <!-- D4 -->
-        <section class="rounded-lg bg-white p-5 shadow">
-          <h2 class="mb-3 font-semibold">Top 3 most commented tickets</h2>
-          <ol class="list-decimal space-y-2 pl-5 text-sm">
-            <li v-for="t in d.top_commented" :key="t._id">
-              <RouterLink :to="`/tickets/${t._id}`" class="font-medium text-blue-700 hover:underline">{{ t.title }}</RouterLink>
-              <span class="text-xs text-gray-500"> · {{ t.project.title }} · {{ t.comments }} comments</span>
-            </li>
-          </ol>
-        </section>
-
-        <!-- D5 -->
-        <section class="rounded-lg bg-white p-5 shadow">
-          <h2 class="mb-3 font-semibold">Project progress</h2>
-          <div v-for="p in d.progress" :key="p._id" class="mb-3">
-            <div class="mb-1 flex justify-between text-sm">
-              <span>{{ p.title }}</span><span class="text-gray-500">{{ p.percent }}% ({{ p.done }}/{{ p.total }})</span>
-            </div>
-            <div class="h-2 rounded bg-gray-100"><div class="h-2 rounded bg-green-500" :style="{ width: p.percent + '%' }"></div></div>
-          </div>
-        </section>
-      </div>
+      <!-- D4 -->
+      <section class="rounded-lg bg-white p-5 shadow">
+        <h2 class="mb-3 font-semibold">Top 3 most commented tickets</h2>
+        <ol class="list-decimal space-y-2 pl-5 text-sm">
+          <li v-for="t in d.top_commented" :key="t._id">
+            <RouterLink :to="`/tickets/${t._id}`" class="font-medium text-blue-700 hover:underline">{{ t.title }}</RouterLink>
+            <span class="text-xs text-gray-500"> · {{ t.project.title }} · {{ t.comments }} comments</span>
+          </li>
+        </ol>
+      </section>
     </template>
   </div>
 </template>

@@ -14,7 +14,8 @@ async function submit() {
   message.value = ''
   error.value = ''
   try {
-    message.value = await auth.forgotPassword(email.value)
+    const res = await auth.forgotPassword(email.value)
+    message.value = res.message + ' Check your mailbox (and spam).'
   } catch (e) {
     error.value = e.response?.data?.errors?.email?.[0] || 'Something went wrong.'
   } finally {

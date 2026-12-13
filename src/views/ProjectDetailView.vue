@@ -4,7 +4,7 @@ import { useRoute, RouterLink } from 'vue-router'
 import { useProjectsStore } from '@/stores/projects'
 import TicketList from '@/components/TicketList.vue'
 import MemberManager from '@/components/MemberManager.vue'
-
+import ProjectStats from '@/components/ProjectStats.vue'
 const route = useRoute()
 const store = useProjectsStore()
 const error = ref('')
