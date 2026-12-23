@@ -8,6 +8,7 @@ import BarChart from '@/components/BarChart.vue'
 const auth = useAuthStore()
 const d = ref(null)
 const error = ref('')
+const loading = ref(false)
 
 const columns = [
   { v: 'todo', label: 'To do', color: '#64748b' },
@@ -17,10 +18,14 @@ const columns = [
 ]
 
 onMounted(async () => {
+  loading.value = true
+  error.value = ''
   try {
     d.value = (await api.get('/dashboard')).data
   } catch (e) {
     error.value = e.response?.data?.message || 'Could not load the dashboard.'
+  } finally {
+    loading.value = false
   }
 })
 
@@ -53,6 +58,7 @@ const progressBars = computed(() =>
   <div class="p-6">
     <h1 class="text-2xl font-bold">Dashboard</h1>
     <p class="mb-6 text-gray-500">Hello {{ auth.user?.first_name }}, all figures are computed by MongoDB.</p>
+    <p v-if="loading" class="rounded-lg bg-white p-4 text-sm text-gray-500 shadow">Loading statistics...</p>
     <p v-if="error" class="rounded bg-red-50 p-3 text-red-700">{{ error }}</p>
 
     <template v-if="d">
